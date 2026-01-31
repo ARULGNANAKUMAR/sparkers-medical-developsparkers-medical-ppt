@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPARKERS - AI Clinical Decision Support System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* CSS Variables for Theme */
+        :root {
+            --primary: #0a0e17;
+            --secondary: #0f1525;
+            --accent-blue: #00f3ff;
+            --accent-green: #00ff9d;
+            --accent-purple: #8a2be2;
+            --text-primary: #ffffff;
+            --text-secondary: #b0b7c3;
+            --card-bg: rgba(20, 25, 40, 0.7);
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --shadow: 0 8px 32px rgba(0, 243, 255, 0.1);
+            --transition: all 0.3s ease;
+        }
+
+        /* Reset and Base Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        body {
+            background-color: var(--primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Particle Background */
+        #particles-js {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            top: 0;
+            left: 0;
+        }
+
+        /* Main Layout */
+        .dashboard-container {
+            display: grid;
+            grid-template-columns: 240px 1fr;
+            grid-template-rows: auto 1fr;
+            min-height: 100vh;
+            gap: 0;
+        }
+
+        /* Header */
+        .header {
+            grid-column: 1 / -1;
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            padding: 1.2rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(0, 243, 255, 0.2);
+            box-shadow: var(--shadow);
+            z-index: 10;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-green));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            animation: pulse 2s infinite;
+        }
+
+        .logo-icon i {
+            font-size: 1.8rem;
+            color: var(--primary);
+        }
+
+        .logo-text {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .logo-text h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            background: linear-gradient(to right, var(--accent-blue), var(--accent-green));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 1px;
+        }
+
+        .logo-text p {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            letter-spacing: 0.5px;
+        }
+
+        .ai-status {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            padding: 0.7rem 1.5rem;
+            background: rgba(0, 243, 255, 0.1);
+            border-radius: 20px;
+            border: 1px solid rgba(0, 243, 255, 0.3);
+        }
+
+        .ai-status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: var(--accent-green);
+            box-shadow: 0 0 10px var(--accent-green);
+            animation: blink 1.5s infinite;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background: var(--secondary);
+            padding: 2rem 0;
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            flex-direction: column;
+            box-shadow: 5px 0 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .nav-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            padding: 0 1rem;
+        }
+
+        .nav-item {
+            padding: 1rem 1.5rem;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            transition: var(--transition);
+            color: var(--text-secondary);
+        }
+
+        .nav-item:hover {
+            background: rgba(0, 243, 255, 0.1);
+            color: var(--accent-blue);
+        }
+
+        .nav-item.active {
+            background: linear-gradient(90deg, rgba(0, 243, 255, 0.2), transparent);
+            color: var(--accent-blue);
+            border-left: 3px solid var(--accent-blue);
+        }
+
+        .nav-item i {
+            font-size: 1.2rem;
+        }
+
+        /* Main Content */
+        .main-content {
+            padding: 2rem;
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            grid-template-rows: auto auto auto auto;
+            gap: 1.5rem;
+            overflow-y: auto;
+            max-height: calc(100vh - 90px);
+        }
+
+        /* Common Card Styles */
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+        }
+
+        .card:hover {
+            box-shadow: 0 10px 30px rgba(0, 243, 255, 0.15);
+            transform: translateY(-5px);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        .card-title i {
+            color: var(--accent-blue);
+        }
+
+        /* Patient Input Form */
+        .patient-input-card {
+            grid-column: span 4;
+            grid-row: 1;
+        }
+
+        .form-group {
+            margin-bottom: 1.2rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 0.8rem 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            transition: var(--transition);
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 2px rgba(0, 243, 255, 0.2);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-green));
+            border: none;
+            border-radius: 10px;
+            color: var(--primary);
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: var(--transition);
+            margin-top: 0.5rem;
+            letter-spacing: 0.5px;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 7px 20px rgba(0, 243, 255, 0.4);
+        }
+
+        /* AI Prediction Panel */
+        .prediction-card {
+            grid-column: span 4;
+            grid-row: 1;
+        }
+
+        .prediction-result {
+            text-align: center;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            border-radius: 12px;
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        .predicted-disease {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(to right, var(--accent-blue), var(--accent-green));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .confidence-container {
+            margin-bottom: 1.5rem;
+        }
+
+        .confidence-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+        }
+
+        .confidence-bar {
+            height: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-green));
+            border-radius: 5px;
+            width: 0%;
+            transition: width 1.5s ease-out;
+        }
+
+        .risk-indicator {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem;
+            border-radius: 10px;
+            margin-top: 1rem;
+        }
+
+        .risk-level {
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+
+        .risk-low {
+            background: rgba(0, 255, 157, 0.1);
+            border: 1px solid rgba(0, 255, 157, 0.3);
+            color: var(--accent-green);
+        }
+
+        .risk-medium {
+            background: rgba(255, 193, 7, 0.1);
+            border: 1px solid rgba(255, 193, 7, 0.3);
+            color: #ffc107;
+        }
+
+        .risk-high {
+            background: rgba(255, 0, 76, 0.1);
+            border: 1px solid rgba(255, 0, 76, 0.3);
+            color: #ff004c;
+        }
+
+        /* Explainable AI Section */
+        .explainable-ai-card {
+            grid-column: span 4;
+            grid-row: 1;
+        }
+
+        .feature-chart-container {
+            height: 250px;
+            position: relative;
+        }
+
+        /* Feedback Panel */
+        .feedback-card {
+            grid-column: span 12;
+            grid-row: 2;
+        }
+
+        .feedback-actions {
+            display: flex;
+            justify-content: center;
+            gap: 1.5rem;
+            margin-top: 1rem;
+        }
+
+        .feedback-btn {
+            padding: 1rem 2rem;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            border: none;
+            min-width: 150px;
+            justify-content: center;
+        }
+
+        .accept-btn {
+            background: rgba(0, 255, 157, 0.1);
+            color: var(--accent-green);
+            border: 1px solid rgba(0, 255, 157, 0.3);
+        }
+
+        .accept-btn:hover {
+            background: rgba(0, 255, 157, 0.2);
+            transform: translateY(-5px);
+            box-shadow: 0 7px 20px rgba(0, 255, 157, 0.2);
+        }
+
+        .modify-btn {
+            background: rgba(255, 193, 7, 0.1);
+            color: #ffc107;
+            border: 1px solid rgba(255, 193, 7, 0.3);
+        }
+
+        .modify-btn:hover {
+            background: rgba(255, 193, 7, 0.2);
+            transform: translateY(-5px);
+            box-shadow: 0 7px 20px rgba(255, 193, 7, 0.2);
+        }
+
+        .reject-btn {
+            background: rgba(255, 0, 76, 0.1);
+            color: #ff004c;
+            border: 1px solid rgba(255, 0, 76, 0.3);
+        }
+
+        .reject-btn:hover {
+            background: rgba(255, 0, 76, 0.2);
+            transform: translateY(-5px);
+            box-shadow: 0 7px 20px rgba(255, 0, 76, 0.2);
+        }
+
+        /* History Table */
+        .history-card {
+            grid-column: span 12;
+            grid-row: 3;
+        }
+
+        .history-table-container {
+            overflow-x: auto;
+            margin-top: 1rem;
+        }
+
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .history-table th {
+            text-align: left;
+            padding: 1rem;
+            background: rgba(0, 0, 0, 0.3);
+            color: var(--text-secondary);
+            font-weight: 600;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .history-table td {
+            padding: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .history-table tr:hover {
+            background: rgba(0, 243, 255, 0.05);
+        }
+
+        .risk-badge {
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        /* Animations */
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(0, 243, 255, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(0, 243, 255, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 243, 255, 0); }
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1200px) {
+            .dashboard-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .sidebar {
+                display: none;
+            }
+            
+            .patient-input-card, .prediction-card, .explainable-ai-card {
+                grid-column: span 12;
+                grid-row: auto;
+            }
+            
+            .main-content {
+                grid-template-rows: auto;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                gap: 1rem;
+                padding: 1rem;
+            }
+            
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            
+            .feedback-actions {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .feedback-btn {
+                width: 100%;
+            }
+            
+            .main-content {
+                padding: 1rem;
+            }
+        }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            padding: 1rem 1.5rem;
+            background: var(--card-bg);
+            border-left: 4px solid var(--accent-green);
+            border-radius: 8px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            z-index: 1000;
+            animation: slideIn 0.5s ease;
+            max-width: 350px;
+        }
+
+        .notification.hidden {
+            display: none;
+        }
+
+        .notification-error {
+            border-left-color: #ff004c;
+        }
+
+        .notification-warning {
+            border-left-color: #ffc107;
+        }
+    </style>
+</head>
+<body>
+    <!-- Particle Background -->
+    <div id="particles-js"></div>
+    
+    <!-- Dashboard Container -->
+    <div class="dashboard-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo-container">
+                <div class="logo-icon">
+                    <i class="fas fa-brain"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>SPARKERS</h1>
+                    <p>AI Clinical Decision Support System</p>
+                </div>
+            </div>
+            <div class="ai-status">
+                <div class="ai-status-indicator"></div>
+                <span>AI System Active</span>
+            </div>
+        </header>
+        
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar">
+            <ul class="nav-list">
+                <li class="nav-item active" data-target="dashboard">
+                    <i class="fas fa-chart-line"></i>
+                    <span>Dashboard</span>
+                </li>
+                <li class="nav-item" data-target="patient-input">
+                    <i class="fas fa-user-injured"></i>
+                    <span>Patient Input</span>
+                </li>
+                <li class="nav-item" data-target="ai-prediction">
+                    <i class="fas fa-robot"></i>
+                    <span>AI Prediction</span>
+                </li>
+                <li class="nav-item" data-target="analytics">
+                    <i class="fas fa-chart-bar"></i>
+                    <span>Analytics</span>
+                </li>
+                <li class="nav-item" data-target="feedback">
+                    <i class="fas fa-comment-medical"></i>
+                    <span>Feedback</span>
+                </li>
+                <li class="nav-item" data-target="settings">
+                    <i class="fas fa-cog"></i>
+                    <span>Settings</span>
+                </li>
+            </ul>
+        </nav>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Patient Input Form -->
+            <section class="card patient-input-card">
+                <div class="card-header">
+                    <h2 class="card-title"><i class="fas fa-edit"></i> Patient Input Form</h2>
+                </div>
+                <form id="patient-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="age">Age</label>
+                            <input type="number" id="age" class="form-control" min="0" max="120" value="45" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="blood-pressure">Blood Pressure (mmHg)</label>
+                            <input type="text" id="blood-pressure" class="form-control" value="120/80" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="glucose">Glucose Level (mg/dL)</label>
+                            <input type="number" id="glucose" class="form-control" min="50" max="500" value="110" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="cholesterol">Cholesterol (mg/dL)</label>
+                            <input type="number" id="cholesterol" class="form-control" min="100" max="400" value="190" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="symptoms">Symptoms (comma separated)</label>
+                        <input type="text" id="symptoms" class="form-control" value="fatigue, shortness of breath, chest pain" required>
+                    </div>
+                    
+                    <button type="submit" class="submit-btn">
+                        <i class="fas fa-bolt"></i> Run AI Analysis
+                    </button>
+                </form>
+            </section>
+            
+            <!-- AI Prediction Panel -->
+            <section class="card prediction-card">
+                <div class="card-header">
+                    <h2 class="card-title"><i class="fas fa-robot"></i> AI Prediction</h2>
+                    <div class="confidence-score">85%</div>
+                </div>
+                
+                <div class="prediction-result">
+                    <div class="predicted-disease" id="predicted-disease">Coronary Artery Disease</div>
+                    <div class="prediction-details">Based on patient data analysis</div>
+                </div>
+                
+                <div class="confidence-container">
+                    <div class="confidence-label">
+                        <span>AI Confidence</span>
+                        <span id="confidence-value">85%</span>
+                    </div>
+                    <div class="confidence-bar">
+                        <div class="confidence-fill" id="confidence-fill"></div>
+                    </div>
+                </div>
+                
+                <div class="risk-indicator risk-medium" id="risk-indicator">
+                    <span>Risk Level:</span>
+                    <span class="risk-level" id="risk-level">MEDIUM</span>
+                </div>
+                
+                <div class="recommendation" style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid rgba(255,255,255,0.1);">
+                    <h3 style="margin-bottom: 0.8rem; color: var(--accent-blue);">Recommendation</h3>
+                    <p id="recommendation-text">Consult cardiologist, ECG test recommended, lifestyle modification advised.</p>
+                </div>
+            </section>
+            
+            <!-- Explainable AI Section -->
+            <section class="card explainable-ai-card">
+                <div class="card-header">
+                    <h2 class="card-title"><i class="fas fa-chart-pie"></i> Explainable AI</h2>
+                </div>
+                <p style="margin-bottom: 1.5rem; color: var(--text-secondary);">Feature importance in prediction</p>
+                <div class="feature-chart-container">
+                    <canvas id="featureChart"></canvas>
+                </div>
+            </section>
+            
+            <!-- Feedback Panel -->
+            <section class="card feedback-card">
+                <div class="card-header">
+                    <h2 class="card-title"><i class="fas fa-comment-medical"></i> Physician Feedback</h2>
+                </div>
+                <p style="text-align: center; margin-bottom: 1.5rem; color: var(--text-secondary);">
+                    Review the AI prediction and provide your feedback
+                </p>
+                
+                <div class="feedback-actions">
+                    <button class="feedback-btn accept-btn" id="accept-btn">
+                        <i class="fas fa-check-circle"></i> Accept Prediction
+                    </button>
+                    <button class="feedback-btn modify-btn" id="modify-btn">
+                        <i class="fas fa-edit"></i> Modify & Accept
+                    </button>
+                    <button class="feedback-btn reject-btn" id="reject-btn">
+                        <i class="fas fa-times-circle"></i> Reject Prediction
+                    </button>
+                </div>
+                
+                <div style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid rgba(255,255,255,0.1); text-align: center; color: var(--text-secondary);">
+                    <i class="fas fa-info-circle"></i> Feedback helps improve the AI model accuracy
+                </div>
+            </section>
+            
+            <!-- History Table -->
+            <section class="card history-card">
+                <div class="card-header">
+                    <h2 class="card-title"><i class="fas fa-history"></i> Prediction History</h2>
+                    <button id="clear-history" style="background: transparent; border: 1px solid rgba(255,0,76,0.3); color: #ff004c; padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer;">
+                        Clear History
+                    </button>
+                </div>
+                
+                <div class="history-table-container">
+                    <table class="history-table">
+                        <thead>
+                            <tr>
+                                <th>Date & Time</th>
+                                <th>Patient ID</th>
+                                <th>Age</th>
+                                <th>Condition</th>
+                                <th>Risk Level</th>
+                                <th>Confidence</th>
+                                <th>Feedback</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-table-body">
+                            <!-- History rows will be inserted here by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+    
+    <!-- Notification -->
+    <div class="notification hidden" id="notification">
+        <i class="fas fa-check-circle" style="color: var(--accent-green); font-size: 1.5rem;"></i>
+        <div>
+            <div style="font-weight: 600;">Prediction Generated</div>
+            <div style="color: var(--text-secondary); font-size: 0.9rem;">AI analysis completed successfully</div>
+        </div>
+    </div>
+    
+    <script>
+        // Initialize particles.js for background
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize particles background
+            initParticles();
+            
+            // Initialize Chart.js for feature importance
+            initFeatureChart();
+            
+            // Load history from localStorage
+            loadHistory();
+            
+            // Setup event listeners
+            setupEventListeners();
+            
+            // Simulate initial AI prediction
+            simulateAIPrediction();
+            
+            // Set initial confidence bar
+            updateConfidenceBar(85);
+        });
+        
+        // Initialize particles.js for animated background
+        function initParticles() {
+            const particlesJS = `
+                // Simple particle system
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                canvas.id = 'particle-canvas';
+                canvas.style.position = 'fixed';
+                canvas.style.top = '0';
+                canvas.style.left = '0';
+                canvas.style.width = '100%';
+                canvas.style.height = '100%';
+                canvas.style.zIndex = '-1';
+                document.getElementById('particles-js').appendChild(canvas);
+                
+                // Set canvas dimensions
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+                
+                // Particle class
+                class Particle {
+                    constructor() {
+                        this.x = Math.random() * canvas.width;
+                        this.y = Math.random() * canvas.height;
+                        this.size = Math.random() * 2 + 0.5;
+                        this.speedX = Math.random() * 0.5 - 0.25;
+                        this.speedY = Math.random() * 0.5 - 0.25;
+                        this.color = Math.random() > 0.5 ? 'rgba(0, 243, 255, 0.3)' : 'rgba(0, 255, 157, 0.3)';
+                    }
+                    
+                    update() {
+                        this.x += this.speedX;
+                        this.y += this.speedY;
+                        
+                        if (this.x > canvas.width) this.x = 0;
+                        if (this.x < 0) this.x = canvas.width;
+                        if (this.y > canvas.height) this.y = 0;
+                        if (this.y < 0) this.y = canvas.height;
+                    }
+                    
+                    draw() {
+                        ctx.fillStyle = this.color;
+                        ctx.beginPath();
+                        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+                
+                // Create particles
+                const particles = [];
+                for (let i = 0; i < 100; i++) {
+                    particles.push(new Particle());
+                }
+                
+                // Animation loop
+                function animateParticles() {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    
+                    // Draw connecting lines
+                    for (let i = 0; i < particles.length; i++) {
+                        for (let j = i + 1; j < particles.length; j++) {
+                            const dx = particles[i].x - particles[j].x;
+                            const dy = particles[i].y - particles[j].y;
+                            const distance = Math.sqrt(dx * dx + dy * dy);
+                            
+                            if (distance < 100) {
+                                ctx.beginPath();
+                                ctx.strokeStyle = `rgba(0, 243, 255, ${0.1 * (1 - distance/100)})`;
+                                ctx.lineWidth = 0.5;
+                                ctx.moveTo(particles[i].x, particles[i].y);
+                                ctx.lineTo(particles[j].x, particles[j].y);
+                                ctx.stroke();
+                            }
+                        }
+                    }
+                    
+                    // Update and draw particles
+                    particles.forEach(particle => {
+                        particle.update();
+                        particle.draw();
+                    });
+                    
+                    requestAnimationFrame(animateParticles);
+                }
+                
+                // Start animation
+                animateParticles();
+                
+                // Handle window resize
+                window.addEventListener('resize', function() {
+                    canvas.width = window.innerWidth;
+                    canvas.height = window.innerHeight;
+                });
+            `;
+            
+            // Execute the particle system
+            eval(particlesJS);
+        }
+        
+        // Initialize feature importance chart
+        function initFeatureChart() {
+            const ctx = document.getElementById('featureChart').getContext('2d');
+            
+            // Sample data for feature importance
+            const featureData = {
+                labels: ['Age', 'Blood Pressure', 'Glucose', 'Cholesterol', 'Symptoms'],
+                datasets: [{
+                    data: [25, 30, 20, 15, 10],
+                    backgroundColor: [
+                        'rgba(0, 243, 255, 0.7)',
+                        'rgba(0, 255, 157, 0.7)',
+                        'rgba(138, 43, 226, 0.7)',
+                        'rgba(255, 193, 7, 0.7)',
+                        'rgba(255, 0, 76, 0.7)'
+                    ],
+                    borderColor: [
+                        'rgba(0, 243, 255, 1)',
+                        'rgba(0, 255, 157, 1)',
+                        'rgba(138, 43, 226, 1)',
+                        'rgba(255, 193, 7, 1)',
+                        'rgba(255, 0, 76, 1)'
+                    ],
+                    borderWidth: 1,
+                    hoverOffset: 10
+                }]
+            };
+            
+            // Create chart
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: featureData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: {
+                                color: '#b0b7c3',
+                                font: {
+                                    size: 12
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.label}: ${context.raw}% importance`;
+                                }
+                            }
+                        }
+                    },
+                    animation: {
+                        animateScale: true,
+                        animateRotate: true,
+                        duration: 2000
+                    }
+                }
+            });
+        }
+        
+        // Setup event listeners
+        function setupEventListeners() {
+            // Form submission
+            document.getElementById('patient-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                runAIAnalysis();
+            });
+            
+            // Feedback buttons
+            document.getElementById('accept-btn').addEventListener('click', function() {
+                showNotification('Prediction accepted by physician', 'success');
+                addFeedbackToHistory('Accepted');
+            });
+            
+            document.getElementById('modify-btn').addEventListener('click', function() {
+                showNotification('Prediction modified and accepted', 'warning');
+                addFeedbackToHistory('Modified');
+            });
+            
+            document.getElementById('reject-btn').addEventListener('click', function() {
+                showNotification('Prediction rejected by physician', 'error');
+                addFeedbackToHistory('Rejected');
+            });
+            
+            // Clear history button
+            document.getElementById('clear-history').addEventListener('click', function() {
+                if (confirm('Are you sure you want to clear all history?')) {
+                    clearHistory();
+                }
+            });
+            
+            // Navigation items
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    // Remove active class from all items
+                    document.querySelectorAll('.nav-item').forEach(nav => {
+                        nav.classList.remove('active');
+                    });
+                    
+                    // Add active class to clicked item
+                    this.classList.add('active');
+                    
+                    // In a real app, you would load different content based on the target
+                    showNotification(`Switched to ${this.querySelector('span').textContent} view`, 'info');
+                });
+            });
+        }
+        
+        // Run AI analysis based on form data
+        function runAIAnalysis() {
+            // Get form values
+            const age = parseInt(document.getElementById('age').value);
+            const bloodPressure = document.getElementById('blood-pressure').value;
+            const glucose = parseInt(document.getElementById('glucose').value);
+            const cholesterol = parseInt(document.getElementById('cholesterol').value);
+            const symptoms = document.getElementById('symptoms').value;
+            
+            // Validate inputs
+            if (age < 0 || age > 120) {
+                showNotification('Please enter a valid age (0-120)', 'error');
+                return;
+            }
+            
+            if (glucose < 50 || glucose > 500) {
+                showNotification('Please enter a valid glucose level (50-500 mg/dL)', 'error');
+                return;
+            }
+            
+            // Simulate AI processing
+            showNotification('AI analyzing patient data...', 'info');
+            
+            // Simulate API delay
+            setTimeout(() => {
+                // Generate prediction based on inputs
+                const prediction = generatePrediction(age, bloodPressure, glucose, cholesterol, symptoms);
+                
+                // Update UI with prediction
+                updatePredictionUI(prediction);
+                
+                // Add to history
+                addToHistory(prediction);
+                
+                // Show success notification
+                showNotification('AI analysis completed successfully', 'success');
+            }, 1500);
+        }
+        
+        // Generate a prediction based on inputs
+        function generatePrediction(age, bp, glucose, cholesterol, symptoms) {
+            // Sample diseases for prediction
+            const diseases = [
+                'Coronary Artery Disease',
+                'Type 2 Diabetes',
+                'Hypertension',
+                'Hyperlipidemia',
+                'Metabolic Syndrome',
+                'Congestive Heart Failure'
+            ];
+            
+            // Determine risk based on inputs
+            let riskScore = 0;
+            
+            if (age > 50) riskScore += 30;
+            if (bp !== '120/80') riskScore += 25;
+            if (glucose > 126) riskScore += 20;
+            if (cholesterol > 200) riskScore += 25;
+            
+            // Normalize to 0-100
+            riskScore = Math.min(100, riskScore);
+            
+            // Determine risk level
+            let riskLevel;
+            if (riskScore < 30) {
+                riskLevel = 'LOW';
+            } else if (riskScore < 70) {
+                riskLevel = 'MEDIUM';
+            } else {
+                riskLevel = 'HIGH';
+            }
+            
+            // Generate confidence (80-95% for realism)
+            const confidence = 80 + Math.floor(Math.random() * 16);
+            
+            // Select disease based on risk score
+            const diseaseIndex = Math.min(Math.floor(riskScore / 20), diseases.length - 1);
+            const disease = diseases[diseaseIndex];
+            
+            // Generate recommendations based on risk level
+            let recommendation;
+            if (riskLevel === 'LOW') {
+                recommendation = 'Regular monitoring advised. Maintain healthy lifestyle.';
+            } else if (riskLevel === 'MEDIUM') {
+                recommendation = 'Consult specialist for evaluation. Lifestyle changes recommended.';
+            } else {
+                recommendation = 'Immediate specialist consultation required. Further diagnostic tests needed.';
+            }
+            
+            // Generate a patient ID
+            const patientId = 'PID' + Math.floor(1000 + Math.random() * 9000);
+            
+            return {
+                patientId,
+                age,
+                bloodPressure: bp,
+                glucose,
+                cholesterol,
+                symptoms,
+                disease,
+                riskScore,
+                riskLevel,
+                confidence,
+                recommendation,
+                timestamp: new Date().toLocaleString()
+            };
+        }
+        
+        // Update UI with prediction results
+        function updatePredictionUI(prediction) {
+            // Update disease
+            document.getElementById('predicted-disease').textContent = prediction.disease;
+            
+            // Update confidence
+            document.getElementById('confidence-value').textContent = prediction.confidence + '%';
+            document.querySelector('.confidence-score').textContent = prediction.confidence + '%';
+            
+            // Update confidence bar with animation
+            updateConfidenceBar(prediction.confidence);
+            
+            // Update risk level
+            const riskIndicator = document.getElementById('risk-indicator');
+            const riskLevel = document.getElementById('risk-level');
+            
+            riskLevel.textContent = prediction.riskLevel;
+            
+            // Update risk indicator class
+            riskIndicator.className = 'risk-indicator';
+            if (prediction.riskLevel === 'LOW') {
+                riskIndicator.classList.add('risk-low');
+            } else if (prediction.riskLevel === 'MEDIUM') {
+                riskIndicator.classList.add('risk-medium');
+            } else {
+                riskIndicator.classList.add('risk-high');
+            }
+            
+            // Update recommendation
+            document.getElementById('recommendation-text').textContent = prediction.recommendation;
+        }
+        
+        // Update confidence bar with animation
+        function updateConfidenceBar(confidence) {
+            const confidenceFill = document.getElementById('confidence-fill');
+            
+            // Reset width to 0 for animation
+            confidenceFill.style.width = '0%';
+            
+            // Trigger reflow to restart animation
+            void confidenceFill.offsetWidth;
+            
+            // Animate to target width
+            setTimeout(() => {
+                confidenceFill.style.width = confidence + '%';
+            }, 100);
+        }
+        
+        // Add prediction to history
+        function addToHistory(prediction) {
+            // Get existing history
+            let history = JSON.parse(localStorage.getItem('sparkersHistory')) || [];
+            
+            // Add new prediction
+            history.unshift({
+                id: Date.now(),
+                ...prediction
+            });
+            
+            // Keep only last 10 entries
+            if (history.length > 10) {
+                history = history.slice(0, 10);
+            }
+            
+            // Save to localStorage
+            localStorage.setItem('sparkersHistory', JSON.stringify(history));
+            
+            // Update UI
+            loadHistory();
+        }
+        
+        // Load history from localStorage
+        function loadHistory() {
+            const history = JSON.parse(localStorage.getItem('sparkersHistory')) || [];
+            const tableBody = document.getElementById('history-table-body');
+            
+            // Clear table
+            tableBody.innerHTML = '';
+            
+            // If no history, show empty message
+            if (history.length === 0) {
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="7" style="text-align: center; padding: 2rem; color: var(--text-secondary);">
+                            <i class="fas fa-history" style="font-size: 2rem; margin-bottom: 1rem; display: block;"></i>
+                            No prediction history available
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            // Add history rows
+            history.forEach(item => {
+                // Determine risk badge class
+                let riskBadgeClass = 'risk-badge ';
+                if (item.riskLevel === 'LOW') {
+                    riskBadgeClass += 'risk-low';
+                } else if (item.riskLevel === 'MEDIUM') {
+                    riskBadgeClass += 'risk-medium';
+                } else {
+                    riskBadgeClass += 'risk-high';
+                }
+                
+                // Create table row
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${item.timestamp}</td>
+                    <td>${item.patientId}</td>
+                    <td>${item.age}</td>
+                    <td>${item.disease}</td>
+                    <td><span class="${riskBadgeClass}">${item.riskLevel}</span></td>
+                    <td>${item.confidence}%</td>
+                    <td>
+                        <span style="color: var(--text-secondary);">
+                            <i class="fas fa-clock"></i> Pending
+                        </span>
+                    </td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+        }
+        
+        // Add feedback to the latest history entry
+        function addFeedbackToHistory(feedback) {
+            let history = JSON.parse(localStorage.getItem('sparkersHistory')) || [];
+            
+            if (history.length > 0) {
+                // Update the latest entry with feedback
+                history[0].feedback = feedback;
+                history[0].feedbackTimestamp = new Date().toLocaleString();
+                
+                // Save to localStorage
+                localStorage.setItem('sparkersHistory', JSON.stringify(history));
+                
+                // Update UI
+                loadHistory();
+            }
+        }
+        
+        // Clear all history
+        function clearHistory() {
+            localStorage.removeItem('sparkersHistory');
+            loadHistory();
+            showNotification('History cleared successfully', 'success');
+        }
+        
+        // Show notification
+        function showNotification(message, type = 'info') {
+            const notification = document.getElementById('notification');
+            const icon = notification.querySelector('i');
+            const title = notification.querySelector('div > div:first-child');
+            const subtitle = notification.querySelector('div > div:last-child');
+            
+            // Set notification content
+            title.textContent = message;
+            
+            // Set notification type
+            notification.className = 'notification';
+            
+            if (type === 'error') {
+                notification.classList.add('notification-error');
+                icon.className = 'fas fa-exclamation-circle';
+                icon.style.color = '#ff004c';
+                subtitle.textContent = 'Action required';
+            } else if (type === 'warning') {
+                notification.classList.add('notification-warning');
+                icon.className = 'fas fa-exclamation-triangle';
+                icon.style.color = '#ffc107';
+                subtitle.textContent = 'Please review carefully';
+            } else if (type === 'success') {
+                icon.className = 'fas fa-check-circle';
+                icon.style.color = 'var(--accent-green)';
+                subtitle.textContent = 'Action completed successfully';
+            } else {
+                icon.className = 'fas fa-info-circle';
+                icon.style.color = 'var(--accent-blue)';
+                subtitle.textContent = 'System notification';
+            }
+            
+            // Show notification
+            notification.classList.remove('hidden');
+            
+            // Hide after 4 seconds
+            setTimeout(() => {
+                notification.classList.add('hidden');
+            }, 4000);
+        }
+        
+        // Simulate initial AI prediction
+        function simulateAIPrediction() {
+            // Generate a sample prediction
+            const samplePrediction = generatePrediction(45, '120/80', 110, 190, 'fatigue, shortness of breath, chest pain');
+            
+            // Update UI with sample prediction
+            updatePredictionUI(samplePrediction);
+            
+            // Add to history if empty
+            let history = JSON.parse(localStorage.getItem('sparkersHistory')) || [];
+            if (history.length === 0) {
+                addToHistory(samplePrediction);
+            }
+        }
+        
+        // Add some initial history data if empty
+        function initializeSampleHistory() {
+            let history = JSON.parse(localStorage.getItem('sparkersHistory')) || [];
+            
+            if (history.length === 0) {
+                // Add a few sample history entries
+                const sampleEntries = [
+                    {
+                        id: Date.now() - 86400000, // 1 day ago
+                        patientId: 'PID1234',
+                        age: 52,
+                        bloodPressure: '135/85',
+                        glucose: 145,
+                        cholesterol: 220,
+                        symptoms: 'increased thirst, frequent urination',
+                        disease: 'Type 2 Diabetes',
+                        riskScore: 65,
+                        riskLevel: 'MEDIUM',
+                        confidence: 88,
+                        recommendation: 'Consult endocrinologist, HbA1c test recommended',
+                        timestamp: new Date(Date.now() - 86400000).toLocaleString(),
+                        feedback: 'Accepted'
+                    },
+                    {
+                        id: Date.now() - 172800000, // 2 days ago
+                        patientId: 'PID1233',
+                        age: 67,
+                        bloodPressure: '142/92',
+                        glucose: 98,
+                        cholesterol: 250,
+                        symptoms: 'chest pain, dizziness',
+                        disease: 'Hypertension',
+                        riskScore: 78,
+                        riskLevel: 'HIGH',
+                        confidence: 92,
+                        recommendation: 'Immediate cardiology consultation, ECG required',
+                        timestamp: new Date(Date.now() - 172800000).toLocaleString(),
+                        feedback: 'Modified'
+                    },
+                    {
+                        id: Date.now() - 259200000, // 3 days ago
+                        patientId: 'PID1232',
+                        age: 38,
+                        bloodPressure: '118/76',
+                        glucose: 92,
+                        cholesterol: 180,
+                        symptoms: 'mild headache, occasional fatigue',
+                        disease: 'Metabolic Syndrome',
+                        riskScore: 25,
+                        riskLevel: 'LOW',
+                        confidence: 76,
+                        recommendation: 'Lifestyle modification, regular follow-up',
+                        timestamp: new Date(Date.now() - 259200000).toLocaleString(),
+                        feedback: 'Accepted'
+                    }
+                ];
+                
+                // Add to localStorage
+                localStorage.setItem('sparkersHistory', JSON.stringify(sampleEntries));
+                
+                // Update UI
+                loadHistory();
+            }
+        }
+        
+        // Initialize sample history on first load
+        initializeSampleHistory();
+    </script>
+</body>
+</html>
